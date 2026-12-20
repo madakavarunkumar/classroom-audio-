@@ -3,89 +3,228 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classroom Audio</title>
+
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 25px;
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
+*{box-sizing:border-box}
+body{
+  margin:0;padding:20px;
+  background:#101827;color:white;
+  font-family:Arial;text-align:center;
 }
-.container {
-  max-width: 420px;
-  margin: 50px auto;
-  padding: 30px;
-  background: #1e293b;
-  border-radius: 18px;
+.container{
+  max-width:430px;margin:25px auto;
+  background:#1e293b;padding:24px;
+  border-radius:18px;
 }
-h1 { color: #60a5fa; }
-p { color: #cbd5e1; line-height: 1.5; }
-button {
-  width: 100%;
-  padding: 15px;
-  margin: 10px 0;
-  border: 0;
-  border-radius: 10px;
-  font-size: 17px;
-  font-weight: bold;
+h1{color:#60a5fa}
+h2{color:#93c5fd;font-size:20px}
+p{color:#cbd5e1;overflow-wrap:anywhere}
+input,button{
+  width:100%;padding:14px;margin:8px 0;
+  border:0;border-radius:9px;font-size:16px;
 }
-#start { background: #2563eb; color: white; }
-#stop { background: #dc2626; color: white; }
-#status { margin-top: 20px; color: #fbbf24; }
+input{background:#fff;color:#111}
+button{font-weight:bold;color:white}
+#join{background:#16a34a}
+#start{background:#2563eb}
+#connect{background:#7c3aed}
+#stop{background:#dc2626}
+button:disabled{opacity:.5}
+#status{color:#fbbf24;margin-top:18px}
+audio{width:100%;margin-top:15px}
+.section{
+  background:#263449;padding:15px;
+  border-radius:12px;margin-top:20px;
+}
 </style>
 </head>
+
 <body>
-
 <div class="container">
-  <h1>Classroom Audio</h1>
-  <p>Local Wi-Fi Live Audio System</p>
+<h1>Classroom Audio</h1>
+<p>Live Audio Test – WebRTC</p>
 
-  <button id="start">🎤 Start Microphone</button>
-  <button id="stop" disabled>Stop Microphone</button>
-
-  <p id="status">System ready</p>
+<div class="section">
+<h2>Student Mode</h2>
+<button id="join">Join as Student</button>
+<p>Your Student ID:</p>
+<p id="studentId">Not connected</p>
 </div>
+
+<div class="section">
+<h2>Teacher Mode</h2>
+<button id="start">Start Teacher Microphone</button>
+<p>Your Teacher ID:</p>
+<p id="teacherId">Not connected</p>
+
+<input id="studentInput" placeholder="Enter Student ID">
+<button id="connect" disabled>Connect to Student</button>
+<button id="stop" disabled>Stop Audio</button>
+</div>
+
+<p id="status">System Ready</p>
+
+<audio id="remoteAudio" controls autoplay playsinline></audio>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 
 <script>
 const status = document.getElementById("status");
-const start = document.getElementById("start");
-const stop = document.getElementById("stop");
+const joinBtn = document.getElementById("join");
+const startBtn = document.getElementById("start");
+const connectBtn = document.getElementById("connect");
+const stopBtn = document.getElementById("stop");
+const studentInput = document.getElementById("studentInput");
+const studentIdText = document.getElementById("studentId");
+const teacherIdText = document.getElementById("teacherId");
+const remoteAudio = document.getElementById("remoteAudio");
 
+let peer = null;
 let microphone = null;
+let activeCall = null;
 
-start.onclick = async () => {
-  try {
-    status.textContent = "Requesting microphone permission...";
+function showError(error) {
+  status.textContent = "Error: " + (error.message || error);
+}
 
-    microphone = await navigator.mediaDevices.getUserMedia({
-      audio: true
+// STUDENT
+joinBtn.onclick = () => {
+  if (!window.Peer) {
+    status.textContent = "PeerJS failed to load. Check internet.";
+    return;
+  }
+
+  joinBtn.disabled = true;
+  status.textContent = "Connecting to signaling server...";
+
+  peer = new Peer();
+
+  peer.on("open", id => {
+    studentIdText.textContent = id;
+    status.textContent = "Student ready. Share your ID with teacher.";
+  });
+
+  peer.on("call", call => {
+    activeCall = call;
+    status.textContent = "Teacher calling...";
+
+    call.answer();
+
+    call.on("stream", stream => {
+      remoteAudio.srcObject = stream;
+      remoteAudio.play().then(() => {
+        status.textContent = "LIVE AUDIO CONNECTED";
+      }).catch(() => {
+        status.textContent = "Connected. Press Play on audio player.";
+      });
     });
 
-    status.textContent = "Microphone is ON";
-    start.disabled = true;
-    stop.disabled = false;
+    call.on("close", () => {
+      remoteAudio.srcObject = null;
+      status.textContent = "Teacher disconnected.";
+    });
+
+    call.on("error", showError);
+  });
+
+  peer.on("error", showError);
+};
+
+// TEACHER
+startBtn.onclick = async () => {
+  try {
+    if (!window.Peer) {
+      status.textContent = "PeerJS failed to load. Check internet.";
+      return;
+    }
+
+    status.textContent = "Requesting microphone...";
+
+    microphone = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true
+      }
+    });
+
+    status.textContent = "Microphone ready. Connecting server...";
+
+    peer = new Peer();
+
+    peer.on("open", id => {
+      teacherIdText.textContent = id;
+      status.textContent = "Teacher ready. Enter Student ID.";
+      connectBtn.disabled = false;
+      stopBtn.disabled = false;
+      startBtn.disabled = true;
+    });
+
+    peer.on("error", showError);
 
   } catch (error) {
-    status.textContent = "Microphone error: " + error.message;
+    showError(error);
+    if (microphone) {
+      microphone.getTracks().forEach(track => track.stop());
+      microphone = null;
+    }
   }
 };
 
-stop.onclick = () => {
+// CONNECT
+connectBtn.onclick = () => {
+  const studentId = studentInput.value.trim();
+
+  if (!studentId || !microphone || !peer) {
+    status.textContent = "Enter a valid Student ID.";
+    return;
+  }
+
+  status.textContent = "Calling student...";
+
+  activeCall = peer.call(studentId, microphone);
+
+  if (!activeCall) {
+    status.textContent = "Could not start call.";
+    return;
+  }
+
+  activeCall.on("stream", stream => {
+    status.textContent = "Audio connection established.";
+  });
+
+  activeCall.on("close", () => {
+    status.textContent = "Student disconnected.";
+  });
+
+  activeCall.on("error", showError);
+};
+
+// STOP
+stopBtn.onclick = () => {
+  if (activeCall) {
+    activeCall.close();
+    activeCall = null;
+  }
+
   if (microphone) {
     microphone.getTracks().forEach(track => track.stop());
     microphone = null;
   }
 
-  status.textContent = "Microphone is OFF";
-  start.disabled = false;
-  stop.disabled = true;
+  if (peer) {
+    peer.destroy();
+    peer = null;
+  }
+
+  teacherIdText.textContent = "Not connected";
+  connectBtn.disabled = true;
+  stopBtn.disabled = true;
+  startBtn.disabled = false;
+  status.textContent = "Teacher stopped.";
 };
 </script>
-
 </body>
 </html>
-
