@@ -6,65 +6,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Classroom Audio</title>
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#101827;
-  color:white;
-  text-align:center;
-  padding:25px;
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 25px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
 }
-.container{
-  max-width:420px;
-  margin:50px auto;
-  background:#1e293b;
-  padding:30px;
-  border-radius:18px;
+.container {
+  max-width: 420px;
+  margin: 50px auto;
+  padding: 30px;
+  background: #1e293b;
+  border-radius: 18px;
 }
-h1{color:#60a5fa}
-p{color:#cbd5e1;line-height:1.5}
-button{
-  width:100%;
-  padding:15px;
-  margin:10px 0;
-  border:0;
-  border-radius:10px;
-  font-size:17px;
-  font-weight:bold;
-  cursor:pointer;
+h1 { color: #60a5fa; }
+p { color: #cbd5e1; line-height: 1.5; }
+button {
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  border: 0;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: bold;
 }
-#teacher{background:#2563eb;color:white}
-#student{background:#16a34a;color:white}
-#status{margin-top:20px;color:#fbbf24}
+#start { background: #2563eb; color: white; }
+#stop { background: #dc2626; color: white; }
+#status { margin-top: 20px; color: #fbbf24; }
 </style>
 </head>
 <body>
+
 <div class="container">
   <h1>Classroom Audio</h1>
   <p>Local Wi-Fi Live Audio System</p>
 
-  <button id="teacher">Teacher – Start Audio</button>
-  <button id="student">Student – Join Audio</button>
-  <button id="stop">
-  Stop Microphone
-  </button>
+  <button id="start">🎤 Start Microphone</button>
+  <button id="stop" disabled>Stop Microphone</button>
 
   <p id="status">System ready</p>
 </div>
 
 <script>
 const status = document.getElementById("status");
+const start = document.getElementById("start");
+const stop = document.getElementById("stop");
 
-document.getElementById("teacher").onclick = () => {
-  status.textContent =
-    "Teacher mode selected. Audio server is not connected yet.";
+let microphone = null;
+
+start.onclick = async () => {
+  try {
+    status.textContent = "Requesting microphone permission...";
+
+    microphone = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    status.textContent = "Microphone is ON";
+    start.disabled = true;
+    stop.disabled = false;
+
+  } catch (error) {
+    status.textContent = "Microphone error: " + error.message;
+  }
 };
 
-document.getElementById("student").onclick = () => {
-  status.textContent =
-    "Student mode selected. Waiting for audio server.";
+stop.onclick = () => {
+  if (microphone) {
+    microphone.getTracks().forEach(track => track.stop());
+    microphone = null;
+  }
+
+  status.textContent = "Microphone is OFF";
+  start.disabled = false;
+  stop.disabled = true;
 };
 </script>
+
 </body>
 </html>
+
