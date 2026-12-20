@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classroom Audio</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#101827;
+  color:white;
+  text-align:center;
+  padding:25px;
+}
+.container{
+  max-width:420px;
+  margin:50px auto;
+  background:#1e293b;
+  padding:30px;
+  border-radius:18px;
+}
+h1{color:#60a5fa}
+p{color:#cbd5e1;line-height:1.5}
+button{
+  width:100%;
+  padding:15px;
+  margin:10px 0;
+  border:0;
+  border-radius:10px;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+}
+#teacher{background:#2563eb;color:white}
+#student{background:#16a34a;color:white}
+#status{margin-top:20px;color:#fbbf24}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Classroom Audio</h1>
+  <p>Local Wi-Fi Live Audio System</p>
+
+  <button id="teacher">Teacher – Start Audio</button>
+  <button id="student">Student – Join Audio</button>
+
+  <p id="status">System ready</p>
+</div>
+
+<script>
+const status = document.getElementById("status");
+
+document.getElementById("teacher").onclick = () => {
+  status.textContent =
+    "Teacher mode selected. Audio server is not connected yet.";
+};
+
+document.getElementById("student").onclick = () => {
+  status.textContent =
+    "Student mode selected. Waiting for audio server.";
+};
+</script>
+</body>
+</html>
